@@ -1412,6 +1412,7 @@ class TransfoXLLMHeadModel(TransfoXLPreTrainedModel):
             else None
         )
         self.hex_loss_weight = float(getattr(config, 'hex_loss_weight', 1.0))
+        self.loss_reduction = getattr(config, "loss_reduction", "token").lower()
         self.prior_loss_mode = getattr(config, 'prior_loss_mode', 'optimize_all_three_losses')
         # ----------------------------------------
 
@@ -1513,7 +1514,11 @@ class TransfoXLLMHeadModel(TransfoXLPreTrainedModel):
             # Use label mask aligned with losses: losses[t] predicts labels[t+1]
             label_mask  = (labels[:, 1:] != -100)          # [B, T-1]
             valid_losses = losses[label_mask]
-            loss = valid_losses.mean() if valid_losses.numel() > 0 else losses.sum() * 0.0
+            if self.loss_reduction == "sentence":
+                # Per-sentence sum then batch mean, as the pre-2024 runs did.
+                loss = losses.masked_fill(~label_mask, 0.0).sum(dim=1).mean()
+            else:
+                loss = valid_losses.mean() if valid_losses.numel() > 0 else losses.sum() * 0.0
         else:
             losses, loss = None, None
 
@@ -1560,8 +1565,7 @@ class TransfoXLLMHeadModel(TransfoXLPreTrainedModel):
                     nl_gold.view(-1),
                 )
 
-            # loss = loss + self.hex_loss_weight * (tl_loss + nl_loss)
-            loss = loss + tl_loss + nl_loss
+            loss = loss + self.hex_loss_weight * (tl_loss + nl_loss)
         # ----------------------------------------------------------------------
 
         if not return_dict:
