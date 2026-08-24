@@ -1,0 +1,10 @@
+# Table 4, RoBERTa-base with no syntactic supervision. GLUE macro 72.30.
+# Hyperparameters match encoder_roberta_add.yaml exactly.
+model: roberta-base
+integration-mode: ROBERTA_BASELINE
+mlm-probability: 0.15
+max-steps: 500000
+learning-rate: 2e-5
+warmup-steps: 500
+per-device-train-batch-size: 16
+bf16: true

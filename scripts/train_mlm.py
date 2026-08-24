@@ -110,11 +110,13 @@ def build_model(args, checkpoint: str):
 
         config = ModernBertConfig.from_pretrained(checkpoint)
         config._attn_implementation = "eager"
+        # Zero-sized tag tables give the no-prior baseline.
+        baseline = args.integration_mode == "ROBERTA_BASELINE"
         return ModernBertForMaskedLMWithPriors(
             config,
-            num_terminals=tag_vocab_size("t"),
-            num_nonterminals=tag_vocab_size("nt"),
-            mode=args.loss_mode,
+            num_terminals=0 if baseline else tag_vocab_size("t"),
+            num_nonterminals=0 if baseline else tag_vocab_size("nt"),
+            mode="optimize_just_token_loss" if baseline else args.loss_mode,
         )
 
     from transformers import RobertaConfig
