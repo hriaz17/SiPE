@@ -1,0 +1,17 @@
+# Versions from the environment used for the paper experiments.
+# torch is CUDA 12.1; install from the pytorch index if you need a different build.
+torch==2.5.1
+transformers==4.56.2
+datasets==4.1.1
+tokenizers==0.22.1
+safetensors==0.6.2
+accelerate==1.10.1
+sentencepiece==0.2.1
+evaluate==0.4.6
+scikit-learn==1.7.2
+scipy==1.15.2
+numpy==1.26.4
+pandas==2.3.3
+tensorboard==2.20.0
+PyYAML==6.0.2
+tqdm==4.67.1

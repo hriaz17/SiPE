@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sipe"
+version = "0.1.0"
+description = "Syntax-informed Positional Embeddings for Transformers"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Haris Riaz" },
+    { name = "Hyungji Kim" },
+    { name = "Mihai Surdeanu" },
+]
+dependencies = [
+    "torch>=2.5",
+    "transformers>=4.56",
+    "datasets>=4.1",
+    "tokenizers>=0.22",
+    "safetensors>=0.6",
+    "accelerate>=1.10",
+    "sentencepiece>=0.2",
+    "evaluate>=0.4",
+    "scikit-learn>=1.7",
+    "numpy>=1.26,<2",
+    "tensorboard>=2.20",
+    "PyYAML>=6.0",
+    "tqdm>=4.67",
+]
+
+[project.urls]
+Paper = "https://arxiv.org/abs/2608.06111"
+Blog = "https://hriaz17.github.io/SiPE/"
+Repository = "https://github.com/hriaz17/SiPE"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+sipe = ["tagging/mappings/*.json"]
