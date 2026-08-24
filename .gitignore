@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# training / eval outputs
+ckpt_*/
+runs/
+runs-*/
+outputs/
+wandb/
+events.out.tfevents.*
+*.log
+
+.ipynb_checkpoints/
+.DS_Store
