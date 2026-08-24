@@ -953,7 +953,7 @@ class TransfoXLModel(TransfoXLPreTrainedModel):
         #                        between the two pathways; PE_BIAS and ATTN_BIAS projections are
         #                        independent.
         self.embedding_type = getattr(config, "embedding_type", "ADD").upper()
-        valid_types = ("ADD", "PE_BIAS", "ATTN_BIAS", "PE_BIAS+ATTN_BIAS")
+        valid_types = ("ADD", "PE_BIAS", "ATTN_BIAS", "PE_BIAS+ATTN_BIAS", "ADD_AND_ATTN_BIAS")
         if self.embedding_type not in valid_types:
             raise ValueError(
                 f"TransfoXL priors patch supports embedding_type in {valid_types}, "
@@ -961,8 +961,8 @@ class TransfoXLModel(TransfoXLPreTrainedModel):
             )
         # Parse into independent flags for downstream code paths.
         self.use_pe_bias   = self.embedding_type in ("PE_BIAS", "PE_BIAS+ATTN_BIAS")
-        self.use_attn_bias = self.embedding_type in ("ATTN_BIAS", "PE_BIAS+ATTN_BIAS")
-        self.use_add       = self.embedding_type == "ADD"
+        self.use_attn_bias = self.embedding_type in ("ATTN_BIAS", "PE_BIAS+ATTN_BIAS", "ADD_AND_ATTN_BIAS")
+        self.use_add       = self.embedding_type in ("ADD", "ADD_AND_ATTN_BIAS")
 
         num_terminals    = getattr(config, "num_terminals", 0)
         num_nonterminals = getattr(config, "num_nonterminals", 0)
@@ -974,6 +974,19 @@ class TransfoXLModel(TransfoXLPreTrainedModel):
             nn.init.xavier_uniform_(self.terminal_embedding.weight)
         if self.nonterminal_embedding is not None:
             nn.init.xavier_uniform_(self.nonterminal_embedding.weight)
+
+        # With ADD and ATTN_BIAS both active the two pathways can either share the
+        # tables above or get their own pair.
+        self.tie_add_attn_tables = bool(getattr(config, "tie_add_attn_tables", True))
+        self.attn_terminal_embedding = None
+        self.attn_nonterminal_embedding = None
+        if self.embedding_type == "ADD_AND_ATTN_BIAS" and not self.tie_add_attn_tables:
+            if num_terminals > 0:
+                self.attn_terminal_embedding = nn.Embedding(num_terminals, config.d_model)
+                nn.init.xavier_uniform_(self.attn_terminal_embedding.weight)
+            if num_nonterminals > 0:
+                self.attn_nonterminal_embedding = nn.Embedding(num_nonterminals, config.d_model)
+                nn.init.xavier_uniform_(self.attn_nonterminal_embedding.weight)
 
         # PE_BIAS knobs (read here so the proj is created later, after self.layers exists).
         self.pe_bias_mode             = getattr(config, "pe_bias_mode", "additive").lower()
@@ -1241,7 +1254,6 @@ class TransfoXLModel(TransfoXLPreTrainedModel):
 
         nonterminal_emb_seq = None
 
-        # if self.embedding_type == "ADD":
         if self.use_add:
             if self.terminal_embedding is not None and terminal_ids is not None:
                 valid_t = terminal_ids.ne(-100)
@@ -1253,18 +1265,21 @@ class TransfoXLModel(TransfoXLPreTrainedModel):
                 safe_n = torch.where(valid_n, nonterminal_ids, torch.zeros_like(nonterminal_ids))
                 word_emb = word_emb + self.nonterminal_embedding(safe_n) * valid_n.unsqueeze(-1).to(word_emb.dtype)
 
-        # elif self.embedding_type == "PE_BIAS":
-        elif self.use_pe_bias or self.use_attn_bias:
+        if self.use_pe_bias or self.use_attn_bias:
             # Build per-position tag streams once; both PE_BIAS and ATTN_BIAS share them.
-            if self.terminal_embedding is not None and terminal_ids is not None:
+            # Untied ADD+ATTN keeps a second pair of tables for the attention path.
+            t_table = self.attn_terminal_embedding or self.terminal_embedding
+            nt_table = self.attn_nonterminal_embedding or self.nonterminal_embedding
+
+            if t_table is not None and terminal_ids is not None:
                 valid_t = terminal_ids.ne(-100)
                 safe_t = torch.where(valid_t, terminal_ids, torch.zeros_like(terminal_ids))
-                terminal_emb_seq = self.terminal_embedding(safe_t) * valid_t.unsqueeze(-1).to(word_emb.dtype)
+                terminal_emb_seq = t_table(safe_t) * valid_t.unsqueeze(-1).to(word_emb.dtype)
 
-            if self.nonterminal_embedding is not None and nonterminal_ids is not None:
+            if nt_table is not None and nonterminal_ids is not None:
                 valid_n = nonterminal_ids.ne(-100)
                 safe_n = torch.where(valid_n, nonterminal_ids, torch.zeros_like(nonterminal_ids))
-                nonterminal_emb_seq = self.nonterminal_embedding(safe_n) * valid_n.unsqueeze(-1).to(word_emb.dtype)
+                nonterminal_emb_seq = nt_table(safe_n) * valid_n.unsqueeze(-1).to(word_emb.dtype)
         # ------------------------------------------------------------------
 
         mlen = mems[0].size(0) if mems is not None else 0
