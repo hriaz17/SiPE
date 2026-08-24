@@ -10,6 +10,7 @@
   <a href="https://hriaz17.github.io/SiPE/"><img src="https://img.shields.io/badge/🌐_Blog-SiPE-B45F06" alt="Blog"></a>
   <a href="https://arxiv.org/abs/2608.06111"><img src="https://img.shields.io/badge/arXiv-2608.06111-b31b1b" alt="arXiv"></a>
   <a href="#installation"><img src="https://img.shields.io/badge/Code-available-2E7D32" alt="Code"></a>
+  <a href="https://huggingface.co/collections/hriaz/sipe-syntax-informed-positional-embeddings"><img src="https://img.shields.io/badge/🤗_Models-SiPE-FFD21E" alt="Models"></a>
 </p>
 
 <p align="center">
@@ -66,7 +67,9 @@ configs/        one YAML per variant reported in the paper
 
 ## Training
 
-Where the prior enters is a flag, not a different file:
+All the injection sites we study live in one model. You pick between them with
+`--embedding-type`, so switching from one variant to another means changing a
+flag rather than swapping in a different file:
 
 | `--embedding-type` | Injection site | Paper |
 |---|---|---|
@@ -108,6 +111,23 @@ holds, and the headline number is the macro average over suites; surprisals are
 in bits with an equality tolerance of 1.0. BLiMP and perplexity use sentence
 log-likelihood.
 
+## Models
+
+Hexatagged pretrained checkpoints and their GLUE fine-tuned counterparts are
+on the Hub: **[SiPE model collection](https://huggingface.co/collections/hriaz/sipe-syntax-informed-positional-embeddings)**.
+
+| Model | Pretrained on | Variant |
+|---|---|---|
+| Transformer-XL + SiPE | BLLIP-LG (hexatagged) | positional pathway, multiplicative |
+| Transformer-XL | BLLIP-LG (hexatagged) | no syntactic supervision |
+| RoBERTa-base / large + SiPE | WikiText-103 (hexatagged) | input pathway |
+| DeBERTa-v3-base + SiPE | WikiText-103 (hexatagged) | input pathway |
+| ModernBERT-base / large + SiPE | WikiText-103 (hexatagged) | input pathway |
+
+Each encoder is released both as a pretrained checkpoint and fine-tuned on the
+eight GLUE tasks, alongside the matching no-prior baseline so the two sides of
+the comparison are available together.
+
 ## Data
 
 Every sequence is hexatagged before it reaches the model, at training and at
@@ -130,8 +150,6 @@ Encoder pretraining uses a 50M-token slice of WikiText-103, which is the
 default for `--token-limit`. `scripts/prepare_packed_data.py` and
 `--pack-sequences` concatenate examples into full-length blocks if you want
 larger effective batches.
-
-Pretrained checkpoints will be released upon acceptance.
 
 ## Citation
 
