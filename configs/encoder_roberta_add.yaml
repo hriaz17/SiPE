@@ -1,0 +1,9 @@
+# Table 4, RoBERTa-base with the prior added at the input. GLUE macro 72.84.
+model: roberta-base
+integration-mode: ADD_T_NT
+mlm-probability: 0.15
+max-steps: 500000
+learning-rate: 2e-5
+warmup-steps: 500
+per-device-train-batch-size: 16
+bf16: true

@@ -43,9 +43,29 @@ logger = logging.getLogger("train_txl")
 EMBEDDING_TYPES = ("NONE", "ADD", "PE_BIAS", "ATTN_BIAS", "PE_BIAS+ATTN_BIAS", "ADD_AND_ATTN_BIAS")
 
 
+
+def apply_config_file(parser, argv=None):
+    """Let --config supply defaults; anything on the command line still wins."""
+    import sys
+
+    import yaml
+
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--config" not in argv:
+        return parser.parse_args(argv)
+    i = argv.index("--config")
+    path = argv[i + 1]
+    argv = argv[:i] + argv[i + 2:]
+    with open(path) as f:
+        cfg = yaml.safe_load(f) or {}
+    parser.set_defaults(**{k.replace("-", "_"): v for k, v in cfg.items()})
+    return parser.parse_args(argv)
+
+
 def build_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--config", help="YAML file of defaults; command line overrides it")
 
     d = p.add_argument_group("data")
     d.add_argument("--dataset-name", default="hriaz/bllip-lg-hexatagged")
@@ -111,7 +131,7 @@ def build_args() -> argparse.Namespace:
     t.add_argument("--seed", type=int, default=42)
     t.add_argument("--bf16", action="store_true")
     t.add_argument("--fp16", action="store_true")
-    return p.parse_args()
+    return apply_config_file(p)
 
 
 def build_config(args, vocab_size: int) -> TransfoXLConfig:

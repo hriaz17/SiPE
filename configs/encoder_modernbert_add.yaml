@@ -1,0 +1,11 @@
+# Table 4/5, ModernBERT with the prior added at the input.
+# Note the higher masking rate, which is what the ModernBERT runs used.
+model: modernbert-large
+integration-mode: ADD_T_NT
+mlm-probability: 0.30
+max-steps: 250000
+learning-rate: 2e-5
+warmup-steps: 20000
+per-device-train-batch-size: 4
+gradient-accumulation-steps: 4
+bf16: true

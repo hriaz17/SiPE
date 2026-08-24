@@ -1,0 +1,18 @@
+# Table 2, fully-disentangled injection: the alignment score is added as a
+# separate logit term rather than scaling the position term. SyntaxGym 78.72.
+# Table 8: this coupling prefers the per-head projection, unlike the
+# multiplicative one which prefers d_model.
+dataset-name: hriaz/bllip-lg-hexatagged
+tokenizer: tokenizer/spm_bllip.model
+embedding-type: PE_BIAS
+pe-bias-mode: disentangled
+pe-bias-proj-size: d_head
+pe-bias-per-layer: true
+append-eos: true
+num-train-epochs: 4
+learning-rate: 1.5e-4
+warmup-steps: 8000
+per-device-train-batch-size: 64
+max-grad-norm: 3.0
+avg-top-k: 3
+bf16: true

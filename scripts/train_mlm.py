@@ -35,9 +35,29 @@ MODELS = {
 }
 
 
+
+def apply_config_file(parser, argv=None):
+    """Let --config supply defaults; anything on the command line still wins."""
+    import sys
+
+    import yaml
+
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--config" not in argv:
+        return parser.parse_args(argv)
+    i = argv.index("--config")
+    path = argv[i + 1]
+    argv = argv[:i] + argv[i + 2:]
+    with open(path) as f:
+        cfg = yaml.safe_load(f) or {}
+    parser.set_defaults(**{k.replace("-", "_"): v for k, v in cfg.items()})
+    return parser.parse_args(argv)
+
+
 def build_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--config", help="YAML file of defaults; command line overrides it")
     p.add_argument("--model", default="roberta-base", choices=sorted(MODELS))
     p.add_argument("--dataset-name", default=None, help="defaults to the dataset for --model")
     p.add_argument("--integration-mode", default="ADD_T_NT", choices=sorted(MODE_KEYS))
@@ -78,7 +98,7 @@ def build_args() -> argparse.Namespace:
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--bf16", action="store_true")
     p.add_argument("--fp16", action="store_true")
-    return p.parse_args()
+    return apply_config_file(p)
 
 
 def build_model(args, checkpoint: str):

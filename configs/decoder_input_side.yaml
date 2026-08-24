@@ -1,0 +1,12 @@
+# Table 2, input-side injection. SyntaxGym 76.97.
+dataset-name: hriaz/bllip-lg-hexatagged
+tokenizer: tokenizer/spm_bllip.model
+embedding-type: ADD
+append-eos: true
+num-train-epochs: 4
+learning-rate: 1.5e-4
+warmup-steps: 8000
+per-device-train-batch-size: 64
+max-grad-norm: 3.0
+avg-top-k: 3
+bf16: true
