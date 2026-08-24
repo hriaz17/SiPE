@@ -120,6 +120,7 @@ inference. The tagged corpora are on the Hub:
 | [`hyungjikim/blimp-with-hexatags`](https://huggingface.co/datasets/hyungjikim/blimp-with-hexatags) | BLiMP |
 | [`hyungjikim/wikitext-tags-roberta-v3`](https://huggingface.co/datasets/hyungjikim/wikitext-tags-roberta-v3) | RoBERTa pretraining |
 | [`hyungjikim/wikitext-tags-modernbert-v3`](https://huggingface.co/datasets/hyungjikim/wikitext-tags-modernbert-v3) | ModernBERT pretraining |
+| [`hriaz/wikitext-tags-deberta-v3`](https://huggingface.co/datasets/hriaz/wikitext-tags-deberta-v3) | DeBERTa-v3 pretraining |
 | [`hyungjikim/glue-with-hexatags_v3`](https://huggingface.co/datasets/hyungjikim/glue-with-hexatags_v3) | GLUE fine-tuning |
 
 Tags come from [Hexatagger](https://github.com/rycolab/parsing-as-tagging)
